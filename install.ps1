@@ -1,9 +1,9 @@
 # Installs claude-plugin-cache-prune on Windows:
-#   irm https://raw.githubusercontent.com/OWNER/claude-plugin-cache-prune/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/J2TEAM/claude-plugin-cache-prune/main/install.ps1 | iex
 # If the install dir is not on PATH it asks first; set $env:ADD_TO_PATH = 'yes' or 'no' to answer in advance.
 $ErrorActionPreference = 'Stop'
 
-$Repo = if ($env:CLAUDE_PLUGIN_CACHE_PRUNE_REPO) { $env:CLAUDE_PLUGIN_CACHE_PRUNE_REPO } else { 'OWNER/claude-plugin-cache-prune' }
+$Repo = if ($env:CLAUDE_PLUGIN_CACHE_PRUNE_REPO) { $env:CLAUDE_PLUGIN_CACHE_PRUNE_REPO } else { 'J2TEAM/claude-plugin-cache-prune' }
 $Name = 'claude-plugin-cache-prune'
 $InstallDir = Join-Path $env:LOCALAPPDATA "Programs\$Name"
 

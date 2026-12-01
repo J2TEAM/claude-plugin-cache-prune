@@ -1,12 +1,12 @@
 #!/bin/sh
 # Installs claude-plugin-cache-prune on macOS or Linux:
-#   curl -fsSL https://raw.githubusercontent.com/OWNER/claude-plugin-cache-prune/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/J2TEAM/claude-plugin-cache-prune/main/install.sh | sh
 # Set INSTALL_DIR to choose where the binary goes (default ~/.local/bin).
 # If that dir is not on PATH, it asks before editing your shell startup file;
 # set ADD_TO_PATH=yes or ADD_TO_PATH=no to answer in advance.
 set -eu
 
-REPO="${CLAUDE_PLUGIN_CACHE_PRUNE_REPO:-OWNER/claude-plugin-cache-prune}"
+REPO="${CLAUDE_PLUGIN_CACHE_PRUNE_REPO:-J2TEAM/claude-plugin-cache-prune}"
 NAME=claude-plugin-cache-prune
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
 

@@ -13,18 +13,20 @@ Not the same as Claude Code's built-in `claude plugin prune`, which removes auto
 macOS / Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/OWNER/claude-plugin-cache-prune/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/J2TEAM/claude-plugin-cache-prune/main/install.sh | sh
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/OWNER/claude-plugin-cache-prune/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/J2TEAM/claude-plugin-cache-prune/main/install.ps1 | iex
 ```
 
 Both scripts pick the right binary for the CPU, verify its SHA-256 checksum and install it to `~/.local/bin` (macOS/Linux) or `%LOCALAPPDATA%\Programs\claude-plugin-cache-prune` (Windows). If that folder is not on your `PATH`, they ask before adding it: on macOS/Linux to your shell's startup file (zsh: `~/.zshrc`; bash: `~/.bashrc` on Linux, and on macOS the first of `~/.bash_profile`, `~/.bash_login`, `~/.profile` that exists; fish: `config.fish`; others: `~/.profile`), on Windows to your user `PATH`. Set `ADD_TO_PATH=yes` or `ADD_TO_PATH=no` to answer in advance. With no terminal to ask on, `PATH` is left unchanged.
 
-You can also download a binary from the Releases page directly.
+With Go installed: `go install github.com/J2TEAM/claude-plugin-cache-prune@latest`.
+
+You can also download a binary from the [Releases page](https://github.com/J2TEAM/claude-plugin-cache-prune/releases/latest) directly.
 
 ## Usage
 
@@ -86,4 +88,4 @@ go run . --dry-run
 
 Releasing: push a `v*` tag. `.github/workflows/release.yml` tests, builds and publishes the binaries and `checksums.txt` to a GitHub Release.
 
-Before the first release, replace `OWNER` in `install.sh`, `install.ps1` and this README with the GitHub owner of the repo (or set `CLAUDE_PLUGIN_CACHE_PRUNE_REPO=owner/repo` when running the scripts).
+To install from a fork, set `CLAUDE_PLUGIN_CACHE_PRUNE_REPO=owner/repo` when running the install scripts.

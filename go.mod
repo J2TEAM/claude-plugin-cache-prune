@@ -1,4 +1,4 @@
-module claude-plugin-cache-prune
+module github.com/J2TEAM/claude-plugin-cache-prune
 
 go 1.27.4
 
