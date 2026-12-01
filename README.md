@@ -22,7 +22,9 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/OWNER/claude-plugin-cache-prune/main/install.ps1 | iex
 ```
 
-Both scripts pick the right binary for the CPU, verify its SHA-256 checksum and put it on your `PATH`. You can also download a binary from the Releases page directly.
+Both scripts pick the right binary for the CPU, verify its SHA-256 checksum and install it to `~/.local/bin` (macOS/Linux) or `%LOCALAPPDATA%\Programs\claude-plugin-cache-prune` (Windows). If that folder is not on your `PATH`, they ask before adding it: on macOS/Linux to your shell's startup file (zsh: `~/.zshrc`; bash: `~/.bashrc` on Linux, and on macOS the first of `~/.bash_profile`, `~/.bash_login`, `~/.profile` that exists; fish: `config.fish`; others: `~/.profile`), on Windows to your user `PATH`. Set `ADD_TO_PATH=yes` or `ADD_TO_PATH=no` to answer in advance. With no terminal to ask on, `PATH` is left unchanged.
+
+You can also download a binary from the Releases page directly.
 
 ## Usage
 

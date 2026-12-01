@@ -2,6 +2,8 @@
 # Installs claude-plugin-cache-prune on macOS or Linux:
 #   curl -fsSL https://raw.githubusercontent.com/OWNER/claude-plugin-cache-prune/main/install.sh | sh
 # Set INSTALL_DIR to choose where the binary goes (default ~/.local/bin).
+# If that dir is not on PATH, it asks before editing your shell startup file;
+# set ADD_TO_PATH=yes or ADD_TO_PATH=no to answer in advance.
 set -eu
 
 REPO="${CLAUDE_PLUGIN_CACHE_PRUNE_REPO:-OWNER/claude-plugin-cache-prune}"
@@ -40,11 +42,84 @@ if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
 fi
 
 mkdir -p "$INSTALL_DIR"
+# Absolute, no trailing slash: needed for the PATH check and the rc line.
+INSTALL_DIR="$(cd "$INSTALL_DIR" && pwd)"
 mv "$tmp/$asset" "$INSTALL_DIR/$NAME"
 chmod +x "$INSTALL_DIR/$NAME"
 echo "Installed $INSTALL_DIR/$NAME"
 
 case ":$PATH:" in
-  *":$INSTALL_DIR:"*) echo "Run: $NAME" ;;
-  *) echo "Add $INSTALL_DIR to your PATH, or run: $INSTALL_DIR/$NAME" ;;
+  *":$INSTALL_DIR:"*)
+    echo "Run: $NAME"
+    exit 0
+    ;;
+esac
+
+# Not on PATH yet: offer to add it to the user's shell startup file.
+case "$INSTALL_DIR" in
+  "$HOME"/*) dir_expr="\$HOME${INSTALL_DIR#"$HOME"}" ;;
+  *) dir_expr="$INSTALL_DIR" ;;
+esac
+line="export PATH=\"$dir_expr:\$PATH\""
+case "$(basename "${SHELL:-sh}")" in
+  zsh) rc="${ZDOTDIR:-$HOME}/.zshrc" ;;
+  bash)
+    if [ "$os" = darwin ]; then
+      # macOS Terminal opens login shells, which read only the first of these
+      # that exists, so creating .bash_profile would hide an existing .profile.
+      rc="$HOME/.bash_profile"
+      for f in "$HOME/.bash_profile" "$HOME/.bash_login" "$HOME/.profile"; do
+        if [ -f "$f" ]; then
+          rc="$f"
+          break
+        fi
+      done
+    else
+      rc="$HOME/.bashrc"
+    fi
+    ;;
+  fish)
+    rc="$HOME/.config/fish/config.fish"
+    # Works on every fish version (fish_add_path needs 3.2+).
+    line="contains -- \"$dir_expr\" \$PATH; or set -gx PATH \"$dir_expr\" \$PATH"
+    ;;
+  *) rc="$HOME/.profile" ;;
+esac
+
+# ADD_TO_PATH=yes|no answers without asking. Otherwise ask on the terminal,
+# which still works under `curl | sh` because the answer is read from /dev/tty.
+answer="${ADD_TO_PATH:-}"
+case "$INSTALL_DIR" in
+  *'"'* | *'$'* | *'`'* | *'\'*)
+    # These would be expanded inside the quoted rc line.
+    echo "Not editing $rc automatically: $INSTALL_DIR contains shell special characters."
+    answer=n
+    ;;
+esac
+if [ -z "$answer" ]; then
+  if (: </dev/tty) 2>/dev/null; then
+    printf '%s is not on your PATH. Add it to %s? [Y/n] ' "$INSTALL_DIR" "$rc" >/dev/tty
+    read -r answer </dev/tty || answer=n
+    answer="${answer:-y}"
+  else
+    answer=n
+  fi
+fi
+
+case "$answer" in
+  [yY]*)
+    mkdir -p "$(dirname "$rc")"
+    if grep -qsF "$line" "$rc"; then
+      echo "$rc already adds $INSTALL_DIR to PATH."
+    else
+      printf '\n# Added by the %s installer\n%s\n' "$NAME" "$line" >>"$rc"
+      echo "Added to $rc."
+    fi
+    echo "Open a new terminal, then run: $NAME"
+    ;;
+  *)
+    echo "PATH not changed. Run it with: $INSTALL_DIR/$NAME"
+    echo "To add it later, put this line in $rc:"
+    echo "  $line"
+    ;;
 esac
