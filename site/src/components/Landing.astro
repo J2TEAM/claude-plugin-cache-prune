@@ -43,7 +43,7 @@ const schedules = [
   { id: "win", label: t.schedWin, ...scheduleCommands.win },
 ] as const;
 
-const usage = ["", " --dry-run", " --yes"].map((flag, i) => ({
+const usage = ["", " --dry-run", " --yes", " update"].map((flag, i) => ({
   cmd: `claude-plugin-cache-prune${flag}`.padEnd(38),
   comment: t.commands[i] ?? "",
 }));

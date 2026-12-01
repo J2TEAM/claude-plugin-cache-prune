@@ -93,7 +93,7 @@ const en = {
   releases: "Or download a binary from the Releases page",
   useEyebrow: "Usage",
   useTitle: "Open the list, pick, delete",
-  commands: ["# interactive list", "# print what would be deleted", "# delete every suggested version"],
+  commands: ["# interactive list", "# print what would be deleted", "# delete every suggested version", "# update to the latest release"],
   optsTitle: "Options",
   keysTitle: "Keys in the interactive list",
   keysNote: "Old versions are selected when the list opens.",
@@ -134,7 +134,7 @@ const en = {
     ],
     [
       "Does it send any data?",
-      "No. The tool reads and deletes folders in your plugin cache and makes no network requests. Only the install script downloads, from GitHub Releases.",
+      "No. The tool reads and deletes folders in your plugin cache. Its only network request asks GitHub for the latest release version, at most once a day and only in a terminal, so cron jobs never make it; set CLAUDE_PLUGIN_CACHE_PRUNE_NO_UPDATE_CHECK=1 to turn it off. The install script and the update command download from GitHub Releases.",
     ],
     [
       "Where does it look?",
@@ -241,7 +241,7 @@ const vi: Copy = {
   releases: "Hoặc tải file chạy từ trang Releases",
   useEyebrow: "Cách dùng",
   useTitle: "Mở danh sách, chọn, xóa",
-  commands: ["# danh sách tương tác", "# in ra những gì sẽ bị xóa", "# xóa mọi bản được đề xuất"],
+  commands: ["# danh sách tương tác", "# in ra những gì sẽ bị xóa", "# xóa mọi bản được đề xuất", "# cập nhật lên bản mới nhất"],
   optsTitle: "Tùy chọn",
   keysTitle: "Phím trong danh sách tương tác",
   keysNote: "Các bản cũ được chọn sẵn khi danh sách mở ra.",
@@ -282,7 +282,7 @@ const vi: Copy = {
     ],
     [
       "Công cụ có gửi dữ liệu đi đâu không?",
-      "Không. Công cụ chỉ đọc và xóa thư mục trong cache plugin, không gửi request mạng nào. Chỉ script cài đặt tải file, từ GitHub Releases.",
+      "Không. Công cụ chỉ đọc và xóa thư mục trong cache plugin. Request mạng duy nhất là hỏi GitHub phiên bản mới nhất, tối đa mỗi ngày một lần và chỉ khi chạy trong terminal, nên cron không bao giờ gửi; đặt CLAUDE_PLUGIN_CACHE_PRUNE_NO_UPDATE_CHECK=1 để tắt. Script cài đặt và lệnh update tải file từ GitHub Releases.",
     ],
     [
       "Công cụ quét ở đâu?",

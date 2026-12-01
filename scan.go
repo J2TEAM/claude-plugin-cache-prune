@@ -244,6 +244,24 @@ func comparePre(a, b string) int {
 	return len(pa) - len(pb)
 }
 
+// compareSemver returns >0 when a is newer than b, <0 when older, 0 when equal.
+func compareSemver(a, b semver) int {
+	for i := range 3 {
+		if a.parts[i] != b.parts[i] {
+			return a.parts[i] - b.parts[i]
+		}
+	}
+	switch {
+	case !a.hasPre && !b.hasPre:
+		return 0
+	case !a.hasPre:
+		return 1
+	case !b.hasPre:
+		return -1
+	}
+	return comparePre(a.pre, b.pre)
+}
+
 // newerThan reports whether a should sort before b (newest first): semver
 // when both parse, otherwise most recently modified.
 func newerThan(a, b *Entry) bool {
@@ -252,20 +270,7 @@ func newerThan(a, b *Entry) bool {
 	if !okA || !okB {
 		return a.ModTime.After(b.ModTime)
 	}
-	for i := range 3 {
-		if sa.parts[i] != sb.parts[i] {
-			return sa.parts[i] > sb.parts[i]
-		}
-	}
-	switch {
-	case sa.hasPre == sb.hasPre && !sa.hasPre:
-		return false
-	case !sa.hasPre:
-		return true
-	case !sb.hasPre:
-		return false
-	}
-	return comparePre(sa.pre, sb.pre) > 0
+	return compareSemver(sa, sb) > 0
 }
 
 func readEntry(marketplace, plugin, version, path string) (*Entry, error) {

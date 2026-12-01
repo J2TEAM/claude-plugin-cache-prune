@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"runtime/debug"
+	"time"
 
 	"golang.org/x/term"
 )
@@ -41,6 +42,9 @@ Usage: claude-plugin-cache-prune [options]
 
 With no options it opens an interactive list (like npkill).
 
+Commands
+  update [--check]           Update to the latest release (--check: only report it)
+
 Options
   -l, --dry-run              List versions and what would be deleted, delete nothing
   -y, --yes                  Delete every suggested version without asking
@@ -51,7 +55,11 @@ Options
   -v, --version              Print the version
   -h, --help                 Show this help
 
-Never deleted: the version listed in installed_plugins.json.`
+Never deleted: the version listed in installed_plugins.json.
+
+In a terminal it checks GitHub for a newer release at most once a day and says
+so after the command; never in CI or without a terminal (cron). Set
+CLAUDE_PLUGIN_CACHE_PRUNE_NO_UPDATE_CHECK=1 or NO_UPDATE_NOTIFIER=1 to turn it off.`
 
 type options struct {
 	dryRun, yes, includeUninstalled, force, jsonOut, showVersion bool
@@ -140,6 +148,14 @@ func deleteSuggested(scan *ScanResult, ctx CleanContext) int {
 }
 
 func run(args []string) int {
+	removeStaleBinary()
+	// The TUI needs escape sequences even without colour, so VT is enabled first.
+	vt := term.IsTerminal(int(os.Stdout.Fd())) && enableVT()
+	useColor = vt && os.Getenv("NO_COLOR") == ""
+
+	if len(args) > 0 && args[0] == "update" {
+		return runUpdate(args[1:])
+	}
 	opts, err := parseFlags(args)
 	if errors.Is(err, flag.ErrHelp) {
 		fmt.Println(usage)
@@ -154,11 +170,16 @@ func run(args []string) int {
 		return 0
 	}
 
-	// The TUI needs escape sequences even without colour, so VT is enabled first.
-	vt := term.IsTerminal(int(os.Stdout.Fd())) && enableVT()
-	interactive := vt && term.IsTerminal(int(os.Stdin.Fd()))
-	useColor = vt && os.Getenv("NO_COLOR") == ""
+	var notifier *updateNotifier
+	if !opts.jsonOut {
+		notifier = startUpdateCheck(time.Now())
+	}
+	code := prune(opts, vt && term.IsTerminal(int(os.Stdin.Fd())))
+	notifier.show()
+	return code
+}
 
+func prune(opts options, interactive bool) int {
 	cacheDir, installedFile, err := resolvePaths(opts.dir)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, red(safe(err.Error())))

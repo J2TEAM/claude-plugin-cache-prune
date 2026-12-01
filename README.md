@@ -63,12 +63,24 @@ With Go installed: `go install github.com/J2TEAM/claude-plugin-cache-prune@lates
 
 You can also download a binary from the [Releases page](https://github.com/J2TEAM/claude-plugin-cache-prune/releases/latest) directly.
 
+### Update
+
+```bash
+claude-plugin-cache-prune update          # download the latest release and replace this binary
+claude-plugin-cache-prune update --check  # only report whether a newer version exists
+```
+
+`update` verifies the SHA-256 checksum before replacing the binary. If you installed with `go install`, run `go install github.com/J2TEAM/claude-plugin-cache-prune@latest` instead. Versions up to v0.1.1 have no `update` command: re-run the install command once.
+
+When run in a terminal, the tool checks GitHub for a newer release at most once a day and prints a notice after the command. That request carries only the tool's version in its User-Agent. It is skipped in CI, without a terminal (so cron jobs never make it), and when `CLAUDE_PLUGIN_CACHE_PRUNE_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1` is set.
+
 ## Usage
 
 ```bash
 claude-plugin-cache-prune              # interactive list
 claude-plugin-cache-prune --dry-run    # print what would be deleted
 claude-plugin-cache-prune --yes        # delete every suggested version, no prompt
+claude-plugin-cache-prune update       # update to the latest release
 ```
 
 ### Keys (interactive)
@@ -144,4 +156,4 @@ Releasing: push a `v*` tag. `.github/workflows/release.yml` tests, builds and pu
 
 The website lives in `site/` (Astro, deployed to Cloudflare Workers with the `cf` CLI): `pnpm --dir site dev` to work on it, `pnpm --dir site run deploy` to publish. The social preview images (`site/public/og-*.png`) are rendered from `site/og/og.html` with `pnpm --dir site run og`, which needs Google Chrome.
 
-To install from a fork, set `CLAUDE_PLUGIN_CACHE_PRUNE_REPO=owner/repo` when running the install scripts.
+To install from a fork, set `CLAUDE_PLUGIN_CACHE_PRUNE_REPO=owner/repo` when running the install scripts; `update` and the update check read the same variable.
