@@ -7,12 +7,33 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 
 	"golang.org/x/term"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
-var version = "dev"
+var version = devVersion
+
+const devVersion = "dev"
+
+// pickVersion prefers the ldflags version, then the module version Go records
+// (the tag for `go install module@vX.Y.Z`, a VCS pseudo-version for a build in
+// a git checkout). Builds without either report "(devel)" and keep "dev".
+func pickVersion(ldflags, moduleVersion string) string {
+	if ldflags != devVersion || moduleVersion == "" || moduleVersion == "(devel)" {
+		return ldflags
+	}
+	return moduleVersion
+}
+
+func currentVersion() string {
+	moduleVersion := ""
+	if info, ok := debug.ReadBuildInfo(); ok {
+		moduleVersion = info.Main.Version
+	}
+	return pickVersion(version, moduleVersion)
+}
 
 const usage = `claude-plugin-cache-prune: find and delete duplicate Claude Code plugin versions
 
@@ -129,7 +150,7 @@ func run(args []string) int {
 		return 2
 	}
 	if opts.showVersion {
-		fmt.Println(version)
+		fmt.Println(currentVersion())
 		return 0
 	}
 

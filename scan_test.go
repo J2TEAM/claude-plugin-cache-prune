@@ -259,3 +259,17 @@ func TestEscapeInDirNameIsNotPrinted(t *testing.T) {
 		}
 	}
 }
+
+func TestPickVersion(t *testing.T) {
+	cases := []struct{ ldflags, module, want string }{
+		{"v1.2.0", "v1.1.0", "v1.2.0"},   // release build wins
+		{devVersion, "v0.1.0", "v0.1.0"}, // go install module@v0.1.0
+		{devVersion, "(devel)", devVersion},
+		{devVersion, "", devVersion},
+	}
+	for _, c := range cases {
+		if got := pickVersion(c.ldflags, c.module); got != c.want {
+			t.Errorf("pickVersion(%q, %q) = %q, want %q", c.ldflags, c.module, got, c.want)
+		}
+	}
+}
