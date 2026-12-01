@@ -10,6 +10,7 @@ import {
   latestReleaseUrl,
   releasesUrl,
   repoUrl,
+  scheduleCommands,
   type InstallTab,
 } from "../lib/site";
 
@@ -36,6 +37,11 @@ const tabs: { id: InstallTab; label: string; note: string }[] = [
   { id: "win", label: "Windows", note: t.noteWin },
   { id: "go", label: "Go", note: t.noteGo },
 ];
+
+const schedules = [
+  { id: "unix", label: t.schedUnix, ...scheduleCommands.unix },
+  { id: "win", label: t.schedWin, ...scheduleCommands.win },
+] as const;
 
 const usage = ["", " --dry-run", " --yes"].map((flag, i) => ({
   cmd: `claude-plugin-cache-prune${flag}`.padEnd(38),
@@ -331,6 +337,33 @@ const navLinks = [
         </dl>
         <p class="list-foot muted">{t.keysNote}</p>
       </div>
+    </div>
+    <div class="card schedule">
+      <div class="stack schedule-head">
+        <h3>{t.schedTitle}</h3>
+        <p class="muted">{t.schedBody}</p>
+      </div>
+      {
+        schedules.map((s) => (
+          <div class="stack schedule-row">
+            <p class="small schedule-label">{s.label}</p>
+            <div class="cmd">
+              <code class="cmd-text">
+                <span class="cmd-prompt" aria-hidden="true">
+                  {s.prompt}{" "}
+                </span>
+                {s.cmd}
+              </code>
+              <button type="button" class="copy-btn" data-copy={s.cmd} data-label-copy={t.copy} data-label-copied={t.copied}>
+                <Icon name="copy" size={15} class="copy-icon" />
+                <Icon name="check" size={15} class="check-icon" />
+                <span class="copy-label">{t.copy}</span>
+              </button>
+            </div>
+          </div>
+        ))
+      }
+      <p class="small muted">{t.schedNote}</p>
     </div>
   </section>
 
@@ -1048,6 +1081,29 @@ const navLinks = [
       overflow: hidden;
       clip: rect(0, 0, 0, 0);
     }
+  }
+
+  /* Schedule */
+  .schedule {
+    margin-top: 16px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .schedule-head h3 {
+    margin: 0;
+    font-size: 17px;
+  }
+  .schedule-head p {
+    max-width: 760px;
+    font-size: 14.5px;
+  }
+  .schedule-row {
+    gap: 8px;
+  }
+  .schedule-label {
+    font-weight: 600;
   }
 
   /* Usage */

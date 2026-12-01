@@ -97,6 +97,12 @@ const en = {
   optsTitle: "Options",
   keysTitle: "Keys in the interactive list",
   keysNote: "Old versions are selected when the list opens.",
+  schedTitle: "Run it on a schedule",
+  schedBody:
+    "Plugins can update themselves, and every update leaves the previous version behind in the cache. With --yes the tool needs no terminal and deletes only old versions and temp clones, never installed ones or versions a running session holds, so it is safe to run weekly.",
+  schedUnix: "macOS / Linux (cron)",
+  schedWin: "Windows (Task Scheduler, PowerShell)",
+  schedNote: "Both run every Sunday at 03:00 from the default install folder. Change the path if you installed with go install (~/go/bin).",
   options: pairs(
     ["-l, --dry-run", "List only, delete nothing"],
     ["-y, --yes", "Delete suggested versions without asking"],
@@ -239,6 +245,12 @@ const vi: Copy = {
   optsTitle: "Tùy chọn",
   keysTitle: "Phím trong danh sách tương tác",
   keysNote: "Các bản cũ được chọn sẵn khi danh sách mở ra.",
+  schedTitle: "Chạy định kỳ",
+  schedBody:
+    "Plugin có thể tự cập nhật, mỗi lần cập nhật lại để lại bản cũ trong cache. Với --yes, công cụ chạy được không cần terminal và chỉ xóa bản cũ cùng bản clone tạm, không đụng bản đang cài hay bản một phiên đang chạy giữ, nên có thể yên tâm chạy hằng tuần.",
+  schedUnix: "macOS / Linux (cron)",
+  schedWin: "Windows (Task Scheduler, PowerShell)",
+  schedNote: "Cả hai chạy lúc 03:00 mỗi Chủ nhật, từ thư mục cài mặc định. Nếu cài bằng go install thì đổi đường dẫn thành ~/go/bin.",
   options: pairs(
     ["-l, --dry-run", "Chỉ liệt kê, không xóa gì"],
     ["-y, --yes", "Xóa các bản được đề xuất mà không hỏi"],

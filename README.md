@@ -95,6 +95,25 @@ Old versions are pre-selected when the list opens.
 | `--json` | print the scan as JSON |
 | `-v, --version` | print the version |
 
+### Run it on a schedule
+
+Plugins can update themselves, and every update leaves the previous version behind in the cache. To keep it clean, run the tool regularly or schedule it with `--yes`, which needs no terminal. It deletes only old versions and leftover temp clones; installed versions and versions held by a running Claude Code session are kept.
+
+macOS / Linux (`crontab -e`), every Sunday at 03:00:
+
+```cron
+0 3 * * 0 $HOME/.local/bin/claude-plugin-cache-prune --yes
+```
+
+Windows (PowerShell):
+
+```powershell
+$exe = "$env:LOCALAPPDATA\Programs\claude-plugin-cache-prune\claude-plugin-cache-prune.exe"
+Register-ScheduledTask -TaskName claude-plugin-cache-prune -Action (New-ScheduledTaskAction -Execute $exe -Argument '--yes') -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am)
+```
+
+Adjust the path if you installed elsewhere (for example `~/go/bin` with `go install`).
+
 ## How it decides
 
 The cache layout is `cache/<marketplace>/<plugin>/<version>/`.
