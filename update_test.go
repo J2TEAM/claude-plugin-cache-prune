@@ -159,3 +159,18 @@ func TestNoticeBoxAligned(t *testing.T) {
 		}
 	}
 }
+
+func TestIsHomebrewPath(t *testing.T) {
+	cases := map[string]bool{
+		"/opt/homebrew/Cellar/claude-plugin-cache-prune/0.1.3/bin/claude-plugin-cache-prune":              true,
+		"/usr/local/Cellar/claude-plugin-cache-prune/0.1.3/bin/claude-plugin-cache-prune":                 true,
+		"/home/linuxbrew/.linuxbrew/Cellar/claude-plugin-cache-prune/0.1.3/bin/claude-plugin-cache-prune": true,
+		"/Users/me/.local/bin/claude-plugin-cache-prune":                                                  false,
+		"/opt/homebrew/Cellar/other-tool/1.0/bin/claude-plugin-cache-prune":                               false,
+	}
+	for exe, want := range cases {
+		if got := isHomebrewPath(exe); got != want {
+			t.Errorf("isHomebrewPath(%q) = %v, want %v", exe, got, want)
+		}
+	}
+}

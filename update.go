@@ -213,6 +213,28 @@ func replaceExecutable(exe string, data []byte) error {
 	return nil
 }
 
+// brewUpgradeCmd is how a Homebrew install updates; Homebrew owns the binary,
+// so update must not replace it in place.
+const brewUpgradeCmd = "brew upgrade " + appName
+
+// isHomebrewPath reports whether exe sits in a Homebrew Cellar.
+func isHomebrewPath(exe string) bool {
+	return strings.Contains(filepath.ToSlash(exe), "/Cellar/"+appName+"/")
+}
+
+func installedWithHomebrew() bool {
+	exe, err := executablePath()
+	return err == nil && isHomebrewPath(exe)
+}
+
+// upgradeCommand is the command the user should run to update this copy.
+func upgradeCommand() string {
+	if installedWithHomebrew() {
+		return brewUpgradeCmd
+	}
+	return appName + " update"
+}
+
 func executablePath() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
@@ -285,8 +307,13 @@ func runUpdate(args []string) int {
 		return 0
 	}
 	if checkOnly {
-		fmt.Printf("Update available: %s → %s. Run %s to update.\n", current, green(latest), cyan(appName+" update"))
+		fmt.Printf("Update available: %s → %s. Run %s to update.\n", current, green(latest), cyan(upgradeCommand()))
 		return 0
+	}
+	if installedWithHomebrew() {
+		fmt.Printf("Update available: %s → %s. This copy was installed with Homebrew; update it with:\n  %s\n",
+			current, green(latest), brewUpgradeCmd)
+		return 1
 	}
 
 	exe, err := executablePath()
@@ -429,7 +456,7 @@ func (n *updateNotifier) show() {
 func noticeBox(current, latest string) string {
 	lines := []string{
 		"Update available " + gray(current) + " → " + green(latest),
-		"Run " + cyan(appName+" update") + " to update",
+		"Run " + cyan(upgradeCommand()) + " to update",
 	}
 	width := 0
 	for _, l := range lines {

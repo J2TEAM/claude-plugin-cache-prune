@@ -87,6 +87,7 @@ const en = {
     "Picks the binary for your CPU, verifies its checksum and installs it to ~/.local/bin. If that folder is not on your PATH, it asks before adding it to your shell startup file. Set ADD_TO_PATH=yes or ADD_TO_PATH=no to answer in advance.",
   noteWin:
     "Run it in PowerShell. Installs to %LOCALAPPDATA%\\Programs\\claude-plugin-cache-prune, verifies the checksum and asks before adding that folder to your user PATH.",
+  noteBrew: "macOS or Linux with Homebrew. Update with brew upgrade claude-plugin-cache-prune.",
   noteGo: "Needs Go. The binary goes to your Go bin folder, usually ~/go/bin.",
   copy: "Copy",
   copied: "Copied",
@@ -102,7 +103,7 @@ const en = {
     "Plugins can update themselves, and every update leaves the previous version behind in the cache. With --yes the tool needs no terminal and deletes only old versions and temp clones, never installed ones or versions a running session holds, so it is safe to run weekly.",
   schedUnix: "macOS / Linux (cron)",
   schedWin: "Windows (Task Scheduler, PowerShell)",
-  schedNote: "Both run every Sunday at 03:00 from the default install folder. Change the path if you installed with go install (~/go/bin).",
+  schedNote: "Both run every Sunday at 03:00 from the default install folder. Change the path if you installed with go install (~/go/bin) or Homebrew (/opt/homebrew/bin on Apple Silicon, /usr/local/bin on Intel Macs, /home/linuxbrew/.linuxbrew/bin on Linux).",
   options: pairs(
     ["-l, --dry-run", "List only, delete nothing"],
     ["-y, --yes", "Delete suggested versions without asking"],
@@ -134,7 +135,7 @@ const en = {
     ],
     [
       "Does it send any data?",
-      "No. The tool reads and deletes folders in your plugin cache. Its only network request asks GitHub for the latest release version, at most once a day and only in a terminal, so cron jobs never make it; set CLAUDE_PLUGIN_CACHE_PRUNE_NO_UPDATE_CHECK=1 to turn it off. The install script and the update command download from GitHub Releases.",
+      "No. The tool reads and deletes folders in your plugin cache. Its only network request asks GitHub for the latest release version, at most once a day and only in a terminal, so cron jobs never make it; set CLAUDE_PLUGIN_CACHE_PRUNE_NO_UPDATE_CHECK=1 to turn it off. The install script, the Homebrew formula and the update command download from GitHub Releases.",
     ],
     [
       "Where does it look?",
@@ -235,6 +236,7 @@ const vi: Copy = {
     "Script chọn file phù hợp với CPU, kiểm tra checksum và cài vào ~/.local/bin. Nếu thư mục đó chưa có trong PATH, script sẽ hỏi trước khi thêm vào file khởi động của shell. Đặt ADD_TO_PATH=yes hoặc ADD_TO_PATH=no để trả lời trước.",
   noteWin:
     "Chạy trong PowerShell. Cài vào %LOCALAPPDATA%\\Programs\\claude-plugin-cache-prune, kiểm tra checksum và hỏi trước khi thêm thư mục đó vào PATH của người dùng.",
+  noteBrew: "macOS hoặc Linux đã có Homebrew. Cập nhật bằng brew upgrade claude-plugin-cache-prune.",
   noteGo: "Cần cài Go. File chạy nằm trong thư mục bin của Go, thường là ~/go/bin.",
   copy: "Sao chép",
   copied: "Đã sao chép",
@@ -250,7 +252,7 @@ const vi: Copy = {
     "Plugin có thể tự cập nhật, mỗi lần cập nhật lại để lại bản cũ trong cache. Với --yes, công cụ chạy được không cần terminal và chỉ xóa bản cũ cùng bản clone tạm, không đụng bản đang cài hay bản một phiên đang chạy giữ, nên có thể yên tâm chạy hằng tuần.",
   schedUnix: "macOS / Linux (cron)",
   schedWin: "Windows (Task Scheduler, PowerShell)",
-  schedNote: "Cả hai chạy lúc 03:00 mỗi Chủ nhật, từ thư mục cài mặc định. Nếu cài bằng go install thì đổi đường dẫn thành ~/go/bin.",
+  schedNote: "Cả hai chạy lúc 03:00 mỗi Chủ nhật, từ thư mục cài mặc định. Nếu cài bằng go install thì đổi đường dẫn thành ~/go/bin, bằng Homebrew thì /opt/homebrew/bin (Mac Apple Silicon), /usr/local/bin (Mac Intel) hoặc /home/linuxbrew/.linuxbrew/bin (Linux).",
   options: pairs(
     ["-l, --dry-run", "Chỉ liệt kê, không xóa gì"],
     ["-y, --yes", "Xóa các bản được đề xuất mà không hỏi"],
@@ -282,7 +284,7 @@ const vi: Copy = {
     ],
     [
       "Công cụ có gửi dữ liệu đi đâu không?",
-      "Không. Công cụ chỉ đọc và xóa thư mục trong cache plugin. Request mạng duy nhất là hỏi GitHub phiên bản mới nhất, tối đa mỗi ngày một lần và chỉ khi chạy trong terminal, nên cron không bao giờ gửi; đặt CLAUDE_PLUGIN_CACHE_PRUNE_NO_UPDATE_CHECK=1 để tắt. Script cài đặt và lệnh update tải file từ GitHub Releases.",
+      "Không. Công cụ chỉ đọc và xóa thư mục trong cache plugin. Request mạng duy nhất là hỏi GitHub phiên bản mới nhất, tối đa mỗi ngày một lần và chỉ khi chạy trong terminal, nên cron không bao giờ gửi; đặt CLAUDE_PLUGIN_CACHE_PRUNE_NO_UPDATE_CHECK=1 để tắt. Script cài đặt, formula Homebrew và lệnh update tải file từ GitHub Releases.",
     ],
     [
       "Công cụ quét ở đâu?",

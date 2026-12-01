@@ -51,6 +51,12 @@ macOS / Linux:
 curl -fsSL https://raw.githubusercontent.com/J2TEAM/claude-plugin-cache-prune/main/install.sh | sh
 ```
 
+Homebrew (macOS / Linux):
+
+```bash
+brew install j2team/tap/claude-plugin-cache-prune
+```
+
 Windows (PowerShell):
 
 ```powershell
@@ -70,7 +76,7 @@ claude-plugin-cache-prune update          # download the latest release and repl
 claude-plugin-cache-prune update --check  # only report whether a newer version exists
 ```
 
-`update` verifies the SHA-256 checksum before replacing the binary. If you installed with `go install`, run `go install github.com/J2TEAM/claude-plugin-cache-prune@latest` instead. Versions up to v0.1.1 have no `update` command: re-run the install command once.
+`update` verifies the SHA-256 checksum before replacing the binary. If you installed with Homebrew, run `brew upgrade claude-plugin-cache-prune` instead (`update` and the update notice point you there). If you installed with `go install`, run `go install github.com/J2TEAM/claude-plugin-cache-prune@latest` instead. Versions up to v0.1.1 have no `update` command: re-run the install command once.
 
 When run in a terminal, the tool checks GitHub for a newer release at most once a day and prints a notice after the command. That request carries only the tool's version in its User-Agent. It is skipped in CI, without a terminal (so cron jobs never make it), and when `CLAUDE_PLUGIN_CACHE_PRUNE_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1` is set.
 
@@ -124,7 +130,7 @@ $exe = "$env:LOCALAPPDATA\Programs\claude-plugin-cache-prune\claude-plugin-cache
 Register-ScheduledTask -TaskName claude-plugin-cache-prune -Action (New-ScheduledTaskAction -Execute $exe -Argument '--yes') -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 3am)
 ```
 
-Adjust the path if you installed elsewhere (for example `~/go/bin` with `go install`).
+Adjust the path if you installed elsewhere (for example `~/go/bin` with `go install`, or with Homebrew `/opt/homebrew/bin` on Apple Silicon, `/usr/local/bin` on Intel Macs, `/home/linuxbrew/.linuxbrew/bin` on Linux).
 
 ## How it decides
 
@@ -152,7 +158,7 @@ go run . --dry-run
 ./scripts/build.sh          # cross-compile every target into dist/
 ```
 
-Releasing: push a `v*` tag. `.github/workflows/release.yml` tests, builds and publishes the binaries and `checksums.txt` to a GitHub Release.
+Releasing: push a `v*` tag. `.github/workflows/release.yml` tests, builds and publishes the binaries and `checksums.txt` to a GitHub Release. It then writes `Formula/claude-plugin-cache-prune.rb` to the [Homebrew tap](https://github.com/J2TEAM/homebrew-tap) with `scripts/homebrew-formula.sh`; that step needs a `HOMEBREW_TAP_TOKEN` secret (a fine-grained token with Contents read/write on the tap repo) and fails without it. Pre-release tags such as `v1.2.3-rc1` skip the tap.
 
 The website lives in `site/` (Astro, deployed to Cloudflare Workers with the `cf` CLI): `pnpm --dir site dev` to work on it, `pnpm --dir site run deploy` to publish. The social preview images (`site/public/og-*.png`) are rendered from `site/og/og.html` with `pnpm --dir site run og`, which needs Google Chrome.
 

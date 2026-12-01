@@ -1,14 +1,18 @@
 export const repo = "J2TEAM/claude-plugin-cache-prune";
-export const binName = repo.split("/")[1] ?? repo;
+const [owner = repo, name] = repo.split("/");
+export const binName = name ?? repo;
 export const repoUrl = `https://github.com/${repo}`;
 export const releasesUrl = `${repoUrl}/releases`;
 export const latestReleaseUrl = `${releasesUrl}/latest`;
 export const issuesUrl = `${repoUrl}/issues`;
 export const rawUrl = `https://raw.githubusercontent.com/${repo}/main`;
+// Homebrew tap (github.com/<owner>/homebrew-tap), updated by the release workflow.
+export const homebrewTap = `${owner.toLowerCase()}/tap`;
 export const cacheIssueUrl = "https://github.com/anthropics/claude-code/issues/81217";
 
 export const installCommands = {
   unix: { prompt: "$", cmd: `curl -fsSL ${rawUrl}/install.sh | sh` },
+  brew: { prompt: "$", cmd: `brew install ${homebrewTap}/${binName}` },
   win: { prompt: "PS>", cmd: `irm ${rawUrl}/install.ps1 | iex` },
   go: { prompt: "$", cmd: `go install github.com/${repo}@latest` },
 } as const;
