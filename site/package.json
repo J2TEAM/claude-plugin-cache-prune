@@ -1,0 +1,20 @@
+{
+  "name": "claude-plugin-cache-prune",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy": "astro build && cf deploy ./dist",
+    "og": "./scripts/og.sh"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "cf": "1.0.0-rc.7"
+  }
+}

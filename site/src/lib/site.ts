@@ -1,0 +1,15 @@
+export const repo = "J2TEAM/claude-plugin-cache-prune";
+export const repoUrl = `https://github.com/${repo}`;
+export const releasesUrl = `${repoUrl}/releases`;
+export const latestReleaseUrl = `${releasesUrl}/latest`;
+export const issuesUrl = `${repoUrl}/issues`;
+export const rawUrl = `https://raw.githubusercontent.com/${repo}/main`;
+export const cacheIssueUrl = "https://github.com/anthropics/claude-code/issues/81217";
+
+export const installCommands = {
+  unix: { prompt: "$", cmd: `curl -fsSL ${rawUrl}/install.sh | sh` },
+  win: { prompt: "PS>", cmd: `irm ${rawUrl}/install.ps1 | iex` },
+  go: { prompt: "$", cmd: `go install github.com/${repo}@latest` },
+} as const;
+
+export type InstallTab = keyof typeof installCommands;

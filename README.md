@@ -1,12 +1,47 @@
 # claude-plugin-cache-prune
 
+[![claude-plugin-cache-prune: clean up old Claude Code plugin versions](site/public/og-en.png)](https://prune.j2team.org)
+
 > Unofficial, community-made tool. Not affiliated with or endorsed by Anthropic.
+
+Website: [prune.j2team.org](https://prune.j2team.org) ([Tiếng Việt](https://prune.j2team.org/vi/))
 
 npkill-style pruner for `~/.claude/plugins/cache`. Claude Code keeps every plugin version it has ever installed side by side; this tool lists the duplicates and deletes the old ones.
 
 One self-contained binary (~3 MB) for macOS, Linux and Windows. Nothing else to install.
 
 Not the same as Claude Code's built-in `claude plugin prune`, which removes auto-installed dependency plugins and leaves old cached versions in place.
+
+## What it looks like
+
+Large plugins can take hundreds of MB per version, so a few months of updates add up to gigabytes. The interactive list (example data):
+
+```text
+ Claude plugin cache prune  ~/.claude/plugins/cache
+ Total 3.0 GB · reclaimable 2.6 GB · selected 12 (2.6 GB)
+ ─────────────────────────────────────────────────────────────────────────────
+ media-tools/video-studio  7 version(s)
+     -  2.4.1           358.2 MB  installed · in use
+  ❯ [x] 2.4.0           356.9 MB  old · orphaned 2d ago
+    [x] 2.3.2           355.7 MB  old · orphaned 6d ago
+    [x] 2.3.0           352.1 MB  old · orphaned 12d ago
+    [x] 2.2.5           349.8 MB  old · orphaned 19d ago
+    [x] 2.2.1           346.0 MB  old · orphaned 27d ago
+    [x] 2.1.0           341.5 MB  old · orphaned 34d ago
+ community/skill-pack  4 version(s)
+     -  1.8.0            24.4 MB  installed · in use
+    [x] 1.7.3            24.1 MB  old · orphaned 3d ago
+    [x] 1.7.0            23.6 MB  old · orphaned 16d ago
+    [x] 1.6.2            22.8 MB  old · orphaned 41d ago
+ devtools/browser-mcp  3 version(s)
+     -  3.2.0            15.9 MB  installed
+    [x] 3.1.4            15.7 MB  old · orphaned 9d ago
+    [x] 3.0.0            15.2 MB  old · orphaned 30d ago
+ (temp) temp_subdir_1794812345678_qz7mnb.clone
+    [x] —               349.6 MB  temp · leftover temp clone
+ ─────────────────────────────────────────────────────────────────────────────
+ ↑↓/jk move · space select · a select old · n none · enter/d delete · q quit
+```
 
 ## Install
 
@@ -87,5 +122,7 @@ go run . --dry-run
 ```
 
 Releasing: push a `v*` tag. `.github/workflows/release.yml` tests, builds and publishes the binaries and `checksums.txt` to a GitHub Release.
+
+The website lives in `site/` (Astro, deployed to Cloudflare Workers with the `cf` CLI): `pnpm --dir site dev` to work on it, `pnpm --dir site run deploy` to publish. The social preview images (`site/public/og-*.png`) are rendered from `site/og/og.html` with `pnpm --dir site run og`, which needs Google Chrome.
 
 To install from a fork, set `CLAUDE_PLUGIN_CACHE_PRUNE_REPO=owner/repo` when running the install scripts.

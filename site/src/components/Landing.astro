@@ -1,0 +1,1240 @@
+---
+import { getRelativeLocaleUrl } from "astro:i18n";
+import Icon, { type IconName } from "./Icon.astro";
+import { copy, htmlLang, localeNames, locales, type Locale } from "../i18n/copy";
+import { demoGroups, formatBytes, terminalLines, toBytes } from "../lib/terminal";
+import {
+  cacheIssueUrl,
+  installCommands,
+  issuesUrl,
+  latestReleaseUrl,
+  releasesUrl,
+  repoUrl,
+  type InstallTab,
+} from "../lib/site";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = copy[locale];
+
+const featureIcons: IconName[] = ["shieldCheck", "lock", "listOrdered", "searchCheck", "terminal", "package"];
+const features = t.features.map(([title, body], i) => ({ title, body, icon: featureIcons[i] ?? "package" }));
+
+const statuses = [
+  { key: "installed", name: "installed", tone: "success" },
+  { key: "inUse", name: "in use", tone: "info" },
+  { key: "old", name: "old", tone: "warning" },
+  { key: "notInstalled", name: "not installed", tone: "muted" },
+  { key: "temp", name: "temp", tone: "warning" },
+] as const;
+
+const tabs: { id: InstallTab; label: string; note: string }[] = [
+  { id: "unix", label: t.tabUnix, note: t.noteUnix },
+  { id: "win", label: "Windows", note: t.noteWin },
+  { id: "go", label: "Go", note: t.noteGo },
+];
+
+const usage = ["", " --dry-run", " --yes"].map((flag, i) => ({
+  cmd: `claude-plugin-cache-prune${flag}`.padEnd(38),
+  comment: t.commands[i] ?? "",
+}));
+
+// The problem card shows the biggest demo plugin as it sits on disk, oldest first.
+const treeGroup = demoGroups[0];
+const [treeMarketplace = "", treePlugin = ""] = (treeGroup?.title ?? "").split("/");
+const treeVersions = [...(treeGroup?.versions ?? [])].reverse();
+const treeOld = treeVersions.filter((v) => v.kind === "old");
+const tree = {
+  marketplace: treeMarketplace,
+  plugin: treePlugin,
+  rows: treeVersions.map((v, i) => ({
+    branch: i === treeVersions.length - 1 ? "└─" : "├─",
+    dir: `${v.version}/`.padEnd(8),
+    size: formatBytes(toBytes(v.mb)).padStart(8),
+    kind: v.kind,
+  })),
+  caption: t.treeCaption.replace("{count}", String(treeOld.length)),
+  oldSize: formatBytes(treeOld.reduce((n, v) => n + toBytes(v.mb), 0)),
+};
+
+const navLinks = [
+  { href: "#features", label: t.navFeatures },
+  { href: "#how", label: t.navHow },
+  { href: "#install", label: t.navInstall },
+  { href: "#faq", label: t.navFaq },
+];
+---
+
+<a class="skip-link" href="#main">{t.skip}</a>
+
+<header class="site-header">
+  <nav class="container nav" aria-label={t.navLabel}>
+    <a href={getRelativeLocaleUrl(locale, "")} class="brand">
+      <span class="brand-mark"><Icon name="logo" /></span>
+      <span class="brand-name">claude-plugin-cache-prune</span>
+    </a>
+    <div class="nav-links">
+      {navLinks.map((l) => <a href={l.href} class="nav-link">{l.label}</a>)}
+    </div>
+    <div class="nav-actions">
+      <div class="segmented" role="group" aria-label={t.langLabel}>
+        {
+          locales.map((l) => (
+            <a
+              href={getRelativeLocaleUrl(l, "")}
+              hreflang={htmlLang[l]}
+              lang={htmlLang[l]}
+              class="segment"
+              aria-current={l === locale ? "true" : undefined}
+            >
+              {localeNames[l]}
+            </a>
+          ))
+        }
+      </div>
+      <button
+        type="button"
+        class="icon-btn theme-toggle"
+        data-theme-toggle
+        data-label-dark={t.toDark}
+        data-label-light={t.toLight}
+        aria-label={t.toDark}
+        title={t.toDark}
+      >
+        <Icon name="moon" class="when-light" />
+        <Icon name="sun" class="when-dark" />
+      </button>
+      <a href={repoUrl} class="icon-btn" aria-label="GitHub"><Icon name="github" /></a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="container hero">
+    <div class="hero-text">
+      <a href={latestReleaseUrl} class="badge"><span class="dot" aria-hidden="true"></span>{t.badge}</a>
+      <h1>{t.h1}</h1>
+      <p class="lead">{t.lead}</p>
+      <div class="actions">
+        <a href="#install" class="btn btn-primary">{t.ctaInstall}<Icon name="arrowRight" /></a>
+        <a href={repoUrl} class="btn btn-outline"><Icon name="github" />{t.ctaGithub}</a>
+      </div>
+      <p class="hero-meta">{t.meta}</p>
+    </div>
+
+    <figure class="term-figure">
+      <div class="term">
+        <div class="term-bar" aria-hidden="true">
+          <span></span><span></span><span></span>
+          <span class="term-title">claude-plugin-cache-prune</span>
+        </div>
+        <div class="term-scroll" tabindex="0" role="region" aria-label={t.termLabel}>
+          <div class="term-body">{
+            terminalLines.map((line) => (
+              <span class="term-line">
+                {line.map((seg) => (
+                  <span class={`tone-${seg.tone}${seg.bold ? " b" : ""}`}>{seg.text}</span>
+                ))}
+              </span>
+            ))
+          }</div>
+        </div>
+      </div>
+      <figcaption>{t.termCaption}</figcaption>
+    </figure>
+  </section>
+
+  <section class="container section problem">
+    <div class="stack">
+      <p class="eyebrow">{t.probEyebrow}</p>
+      <h2>{t.probTitle}</h2>
+      <p class="muted">{t.probBody1}</p>
+      <p class="muted">{t.probBody2}</p>
+      <p class="muted small">{t.probFact} <a href={cacheIssueUrl}>{t.probFactLink}</a></p>
+    </div>
+    <figure class="card tree" aria-label={t.treeLabel}>
+      <div class="card-head mono">~/.claude/plugins/cache</div>
+      <div class="tree-body">
+        <span class="tree-line">{tree.marketplace}/</span>
+        <span class="tree-line">└─ {tree.plugin}/</span>
+        {
+          tree.rows.map((r) => (
+            <span class="tree-line">
+              {`   ${r.branch} ${r.dir} `}
+              <span class="muted">{r.size}</span>
+              {"   "}
+              <span class={r.kind === "installed" ? "t-success" : "t-warning"}>{r.kind}</span>
+            </span>
+          ))
+        }
+      </div>
+      <figcaption class="card-foot">
+        <span>{tree.caption}</span>
+        <strong class="t-warning">{tree.oldSize}</strong>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="features" class="container section">
+    <div class="stack heading">
+      <p class="eyebrow">{t.featEyebrow}</p>
+      <h2>{t.featTitle}</h2>
+    </div>
+    <div class="features">
+      {
+        features.map((f) => (
+          <div class="card feature">
+            <span class="feature-icon">
+              <Icon name={f.icon} size={18} />
+            </span>
+            <h3>{f.title}</h3>
+            <p class="muted">{f.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="how" class="container section">
+    <div class="stack heading">
+      <p class="eyebrow">{t.howEyebrow}</p>
+      <h2>{t.howTitle}</h2>
+      <p class="muted">{t.howLead}</p>
+    </div>
+    <div class="card table-wrap" tabindex="0" role="region" aria-label={t.howTitle}>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t.thStatus}</th>
+            <th scope="col">{t.thMeaning}</th>
+            <th scope="col">{t.thDeleted}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            statuses.map((s) => (
+              <tr>
+                <td>
+                  <span class={`status t-${s.tone}`}>
+                    <span class="status-dot" aria-hidden="true" />
+                    {s.name}
+                  </span>
+                </td>
+                <td>{t.statuses[s.key][0]}</td>
+                <td class="muted">{t.statuses[s.key][1]}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small note">{t.howNote}</p>
+  </section>
+
+  <section id="install" class="container section">
+    <div class="stack heading">
+      <p class="eyebrow">{t.instEyebrow}</p>
+      <h2>{t.instTitle}</h2>
+    </div>
+    <div class="card install" data-tabs>
+      <div class="tablist" role="tablist" aria-label={t.instTitle}>
+        {
+          tabs.map((tab, i) => (
+            <button
+              type="button"
+              role="tab"
+              class="tab"
+              id={`tab-${tab.id}`}
+              aria-controls={`panel-${tab.id}`}
+              aria-selected={i === 0 ? "true" : "false"}
+              tabindex={i === 0 ? 0 : -1}
+            >
+              {tab.label}
+            </button>
+          ))
+        }
+      </div>
+      {
+        tabs.map((tab, i) => (
+          <div class="panel" role="tabpanel" id={`panel-${tab.id}`} aria-labelledby={`tab-${tab.id}`} hidden={i !== 0}>
+            <div class="cmd">
+              <code class="cmd-text">
+                <span class="cmd-prompt" aria-hidden="true">
+                  {installCommands[tab.id].prompt}{" "}
+                </span>
+                {installCommands[tab.id].cmd}
+              </code>
+              <button
+                type="button"
+                class="copy-btn"
+                data-copy={installCommands[tab.id].cmd}
+                data-label-copy={t.copy}
+                data-label-copied={t.copied}
+              >
+                <Icon name="copy" size={15} class="copy-icon" />
+                <Icon name="check" size={15} class="check-icon" />
+                <span class="copy-label">{t.copy}</span>
+              </button>
+            </div>
+            <p class="muted">{tab.note}</p>
+          </div>
+        ))
+      }
+    </div>
+    <p class="small note"><a href={latestReleaseUrl}>{t.releases}</a></p>
+  </section>
+
+  <section id="usage" class="container section">
+    <div class="stack heading">
+      <p class="eyebrow">{t.useEyebrow}</p>
+      <h2>{t.useTitle}</h2>
+    </div>
+    <div class="usage">
+      <div class="usage-col">
+        <div class="code-block" tabindex="0" role="region" aria-label={t.useTitle}>
+          <div class="code-body">{usage.map((u) => <span class="code-line">{u.cmd}<span class="term-muted">{u.comment}</span></span>)}</div>
+        </div>
+        <div class="card list-card">
+          <h3 class="list-head">{t.optsTitle}</h3>
+          <dl>
+            {
+              t.options.map(([flag, desc]) => (
+                <div class="list-row">
+                  <dt>
+                    <code>{flag}</code>
+                  </dt>
+                  <dd class="muted">{desc}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </div>
+      <div class="card list-card">
+        <h3 class="list-head">{t.keysTitle}</h3>
+        <dl>
+          {
+            t.keys.map(([caps, desc]) => (
+              <div class="list-row">
+                <dt class="caps">
+                  {caps.map((c) => (
+                    <kbd>{c}</kbd>
+                  ))}
+                </dt>
+                <dd class="muted">{desc}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p class="list-foot muted">{t.keysNote}</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="container section faq-section">
+    <div class="stack">
+      <p class="eyebrow">{t.faqEyebrow}</p>
+      <h2>{t.faqTitle}</h2>
+      <p class="muted">{t.faqLead} <a href={issuesUrl}>{t.faqLeadLink}</a></p>
+    </div>
+    <div class="faq">
+      {
+        t.faq.map(([q, a]) => (
+          <details>
+            <summary>
+              <span>{q}</span>
+              <Icon name="chevronDown" size={18} class="chev" />
+            </summary>
+            <p class="muted">{a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container section cta-section">
+    <div class="cta">
+      <div class="stack">
+        <h2>{t.ctaTitle}</h2>
+        <p class="muted">{t.ctaBody}</p>
+      </div>
+      <div class="stack">
+        <div class="cmd single">
+          <code class="cmd-text"><span class="cmd-prompt" aria-hidden="true">$ </span>claude-plugin-cache-prune --dry-run</code>
+        </div>
+        <a href="#install" class="btn btn-primary self-start">{t.ctaInstall}<Icon name="arrowRight" /></a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer">
+    <div class="footer-about">
+      <span class="footer-name">claude-plugin-cache-prune</span>
+      <span>{t.disclaimer}</span>
+      <span>{t.license} · {t.madeBy}</span>
+    </div>
+    <div class="footer-links">
+      <a href={repoUrl}>GitHub</a>
+      <a href={releasesUrl}>{t.linkReleases}</a>
+      <a href={issuesUrl}>{t.linkIssues}</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // Theme toggle: an explicit choice wins over the system setting and is saved.
+  const root = document.documentElement;
+  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+  const effectiveTheme = () => root.dataset.theme ?? (darkQuery.matches ? "dark" : "light");
+
+  const syncThemeUi = () => {
+    const isDark = effectiveTheme() === "dark";
+    document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((btn) => {
+      const label = (isDark ? btn.dataset.labelLight : btn.dataset.labelDark) ?? "";
+      btn.setAttribute("aria-label", label);
+      btn.title = label;
+    });
+    // An explicit choice also recolors the browser UI; otherwise the
+    // media-scoped theme-color tags in the layout already follow the system.
+    const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
+    if (root.dataset.theme && bg) {
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", bg));
+    }
+  };
+
+  document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = effectiveTheme() === "dark" ? "light" : "dark";
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem("theme", next);
+      } catch {
+        // Storage can be blocked; the choice then lasts for this page only.
+      }
+      syncThemeUi();
+    });
+  });
+  darkQuery.addEventListener("change", syncThemeUi);
+  syncThemeUi();
+
+  // Install tabs (WAI-ARIA tabs pattern with arrow keys).
+  document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((box) => {
+    const tabEls = Array.from(box.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const select = (index: number) => {
+      tabEls.forEach((tab, i) => {
+        const on = i === index;
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+        if (panel) panel.hidden = !on;
+      });
+    };
+    tabEls.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(i));
+      tab.addEventListener("keydown", (e) => {
+        const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const next = (i + step + tabEls.length) % tabEls.length;
+        select(next);
+        tabEls[next]?.focus();
+      });
+    });
+  });
+
+  // Copy buttons.
+  const COPIED_MS = 1600;
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => {
+    let timer = 0;
+    const label = btn.querySelector<HTMLElement>(".copy-label");
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy ?? "");
+      } catch {
+        return;
+      }
+      btn.dataset.copied = "true";
+      if (label) label.textContent = btn.dataset.labelCopied ?? "";
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        delete btn.dataset.copied;
+        if (label) label.textContent = btn.dataset.labelCopy ?? "";
+      }, COPIED_MS);
+    });
+  });
+</script>
+
+<style>
+  .container {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding-inline: var(--gutter);
+  }
+
+  /* Header */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav {
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fg);
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    flex-shrink: 0;
+  }
+  .brand:hover {
+    text-decoration: none;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-lg);
+    background: var(--primary);
+    color: var(--primary-fg);
+    display: grid;
+    place-items: center;
+  }
+  .nav-links {
+    display: flex;
+    gap: 4px;
+    font-size: 14px;
+    flex-grow: 1;
+  }
+  .nav-link {
+    color: var(--muted-fg);
+    padding: 6px 10px;
+    border-radius: var(--radius-md);
+  }
+  .nav-link:hover {
+    color: var(--fg);
+    background: var(--secondary);
+    text-decoration: none;
+  }
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .segmented {
+    display: flex;
+    padding: 2px;
+    border-radius: var(--radius-lg);
+    background: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .segment {
+    min-width: 40px;
+    height: 30px;
+    padding: 0 10px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-md);
+    color: var(--muted-fg);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .segment:hover {
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .segment[aria-current="true"] {
+    background: var(--card);
+    color: var(--fg);
+    font-weight: 600;
+    box-shadow: var(--shadow-xs);
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    display: grid;
+    place-items: center;
+    padding: 0;
+  }
+  .icon-btn:hover {
+    background: var(--secondary);
+  }
+
+  /* Theme icon: the moon offers dark, the sun offers light. */
+  .theme-toggle :global(.when-dark) {
+    display: none;
+  }
+  :global(:root[data-theme="dark"]) .theme-toggle :global(.when-dark) {
+    display: block;
+  }
+  :global(:root[data-theme="dark"]) .theme-toggle :global(.when-light) {
+    display: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .theme-toggle :global(.when-dark) {
+      display: block;
+    }
+    :global(:root:not([data-theme="light"])) .theme-toggle :global(.when-light) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .nav-links,
+    .brand-name {
+      display: none;
+    }
+  }
+
+  /* Shared */
+  .section {
+    padding-top: clamp(80px, 11vw, 128px);
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .heading {
+    max-width: 680px;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--link);
+  }
+  h2 {
+    font-size: clamp(1.75rem, 3.2vw, 2.25rem);
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .muted {
+    color: var(--muted-fg);
+  }
+  .small {
+    font-size: 14px;
+  }
+  .note {
+    margin-top: 16px;
+  }
+  .mono {
+    font-family: var(--font-mono);
+  }
+  .card {
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--border);
+    background: var(--card);
+    box-shadow: var(--shadow-xs);
+  }
+  .t-success {
+    color: var(--success);
+  }
+  .t-warning {
+    color: var(--warning);
+  }
+  .t-info {
+    color: var(--info);
+  }
+  .t-muted {
+    color: var(--muted-fg);
+  }
+  .btn {
+    height: 44px;
+    padding: 0 20px;
+    border-radius: var(--radius-lg);
+    font-weight: 600;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--shadow-xs);
+    transition: filter 150ms var(--ease-ui-out), background 150ms var(--ease-ui-out);
+  }
+  .btn:hover {
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: var(--primary-fg);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.1);
+  }
+  .btn-outline {
+    border: 1px solid var(--input);
+    background: var(--bg);
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .btn-outline:hover {
+    background: var(--secondary);
+  }
+  .self-start {
+    align-self: flex-start;
+  }
+
+  /* Hero */
+  .hero {
+    padding-top: clamp(56px, 9vw, 104px);
+  }
+  .hero-text {
+    max-width: 780px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--muted);
+    color: var(--muted-fg);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+  }
+  .badge:hover {
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--success);
+  }
+  h1 {
+    font-size: clamp(2.25rem, 5.2vw, 3.75rem);
+    line-height: 1.08;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .lead {
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    color: var(--muted-fg);
+    max-width: 660px;
+    text-wrap: pretty;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .hero-meta {
+    font-size: 14px;
+    color: var(--muted-fg);
+  }
+
+  /* Terminal */
+  .term-figure {
+    margin-top: clamp(48px, 7vw, 72px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .term-figure figcaption {
+    font-size: 13px;
+    color: var(--muted-fg);
+    text-align: center;
+  }
+  .term {
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    background: var(--term-bg);
+    border: 1px solid var(--term-border);
+    box-shadow: var(--shadow-term);
+  }
+  .term-bar {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px;
+    background: var(--term-bar);
+    border-bottom: 1px solid var(--term-line);
+  }
+  .term-bar > span:not(.term-title) {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--term-edge);
+  }
+  .term-title {
+    flex-grow: 1;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--term-muted);
+    margin-right: 46px;
+  }
+  .term-scroll {
+    overflow-x: auto;
+    padding: 16px 8px 18px;
+  }
+  .term-body {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--term-fg);
+  }
+  .term-line {
+    display: block;
+    white-space: pre;
+    min-height: 1.6em;
+  }
+  .tone-fg {
+    color: var(--term-fg);
+  }
+  .tone-muted,
+  .term-muted {
+    color: var(--term-muted);
+  }
+  .tone-green {
+    color: var(--term-green);
+  }
+  .tone-yellow {
+    color: var(--term-yellow);
+  }
+  .tone-cursor {
+    color: var(--term-bg);
+    background: var(--term-yellow);
+    font-weight: 500;
+  }
+  .b {
+    font-weight: 700;
+  }
+
+  /* Problem */
+  .problem {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+    gap: clamp(32px, 5vw, 64px);
+    align-items: center;
+  }
+  .problem .stack {
+    gap: 16px;
+  }
+  .tree {
+    overflow: hidden;
+    box-shadow: var(--shadow-raised);
+  }
+  .card-head {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--muted);
+    font-size: 12px;
+    color: var(--muted-fg);
+  }
+  .tree-body {
+    padding: 18px 20px;
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.9;
+    overflow-x: auto;
+  }
+  .tree-line {
+    display: block;
+    white-space: pre;
+  }
+  .card-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--muted);
+    font-size: 14px;
+    color: var(--muted-fg);
+  }
+  .card-foot strong {
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+
+  /* Features */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 16px;
+    margin-top: 40px;
+  }
+  .feature {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .feature h3 {
+    margin-top: 4px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .feature p {
+    font-size: 14.5px;
+  }
+  .feature-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-lg);
+    background: var(--muted);
+    color: var(--link);
+    display: grid;
+    place-items: center;
+  }
+
+  /* Status table */
+  .table-wrap {
+    margin-top: 32px;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    min-width: 620px;
+    border-collapse: collapse;
+    font-size: 14.5px;
+  }
+  th {
+    background: var(--muted);
+    text-align: left;
+    padding: 12px 20px;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--muted-fg);
+  }
+  td {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  /* Install */
+  .install {
+    margin-top: 32px;
+    overflow: hidden;
+    box-shadow: var(--shadow-raised);
+  }
+  .tablist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--muted);
+  }
+  .tab {
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--muted-fg);
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .tab:hover {
+    color: var(--fg);
+  }
+  .tab[aria-selected="true"] {
+    border-color: var(--border);
+    background: var(--card);
+    color: var(--fg);
+    font-weight: 600;
+    box-shadow: var(--shadow-xs);
+  }
+  .panel {
+    padding: clamp(16px, 3vw, 24px);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .panel[hidden] {
+    display: none;
+  }
+  .panel p {
+    font-size: 14.5px;
+    max-width: 760px;
+  }
+  .cmd {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    border-radius: var(--radius-lg);
+    background: var(--term-bg);
+    border: 1px solid var(--term-border);
+  }
+  .cmd-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--term-fg);
+    white-space: pre;
+  }
+  .cmd-prompt {
+    color: var(--term-muted);
+    user-select: none;
+  }
+  .copy-btn {
+    flex-shrink: 0;
+    margin: 6px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--term-edge);
+    background: var(--term-line);
+    color: var(--term-fg);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .copy-btn:hover {
+    background: var(--term-edge);
+  }
+  .copy-btn :global(.check-icon),
+  .copy-btn[data-copied] :global(.copy-icon) {
+    display: none;
+  }
+  .copy-btn[data-copied] :global(.check-icon) {
+    display: block;
+    color: var(--term-green);
+  }
+  @media (max-width: 760px) {
+    .copy-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+  }
+
+  /* Usage */
+  .usage {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 16px;
+    margin-top: 32px;
+    align-items: start;
+  }
+  .usage-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .code-block {
+    border-radius: var(--radius-xl);
+    background: var(--term-bg);
+    border: 1px solid var(--term-border);
+    overflow-x: auto;
+    padding: 18px 20px;
+  }
+  .code-body {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: var(--term-fg);
+  }
+  .code-line {
+    display: block;
+    white-space: pre;
+  }
+  .list-card {
+    overflow: hidden;
+  }
+  .list-head {
+    padding: 12px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted-fg);
+    background: var(--muted);
+    border-bottom: 1px solid var(--border);
+    margin: 0;
+  }
+  dl {
+    margin: 0;
+  }
+  .list-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 12px 20px;
+    font-size: 14px;
+  }
+  .list-row + .list-row {
+    border-top: 1px solid var(--border);
+  }
+  dt {
+    flex: 0 0 210px;
+  }
+  dt code {
+    font-size: 13px;
+  }
+  dd {
+    flex: 1 1 180px;
+    margin: 0;
+  }
+  .caps {
+    flex-basis: 170px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  kbd {
+    font-size: 12px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--input);
+    background: var(--muted);
+    color: var(--fg);
+    box-shadow: var(--shadow-xs);
+  }
+  .list-foot {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+    background: var(--muted);
+  }
+
+  /* FAQ */
+  .faq-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: clamp(24px, 5vw, 64px);
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .faq-section {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .faq {
+    border-top: 1px solid var(--border);
+  }
+  details {
+    border-bottom: 1px solid var(--border);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 0;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary span {
+    flex-grow: 1;
+  }
+  :global(.chev) {
+    flex-shrink: 0;
+    color: var(--muted-fg);
+    transition: transform 200ms var(--ease-ui-out);
+  }
+  details[open] :global(.chev) {
+    transform: rotate(180deg);
+  }
+  details p {
+    padding: 0 32px 20px 0;
+  }
+
+  /* Closing call to action */
+  .cta-section {
+    padding-bottom: clamp(80px, 11vw, 128px);
+  }
+  .cta {
+    border-radius: var(--radius-2xl);
+    border: 1px solid var(--border);
+    background: var(--muted);
+    padding: clamp(28px, 5vw, 56px);
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 24px 48px;
+    align-items: center;
+  }
+  .cta h2 {
+    font-size: clamp(1.5rem, 2.6vw, 1.875rem);
+  }
+  .cmd.single .cmd-text {
+    padding: 14px 16px;
+  }
+
+  /* Footer */
+  .site-footer {
+    border-top: 1px solid var(--border);
+  }
+  .footer {
+    padding-top: 32px;
+    padding-bottom: 40px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 32px;
+    justify-content: space-between;
+    font-size: 14px;
+    color: var(--muted-fg);
+  }
+  .footer-about {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 560px;
+  }
+  .footer-name {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+</style>
