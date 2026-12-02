@@ -9,6 +9,9 @@ export const rawUrl = `https://raw.githubusercontent.com/${repo}/main`;
 // Homebrew tap (github.com/<owner>/homebrew-tap), updated by the release workflow.
 export const homebrewTap = `${owner.toLowerCase()}/tap`;
 export const cacheIssueUrl = "https://github.com/anthropics/claude-code/issues/81217";
+// Sources for why Claude Desktop's local Cowork VM bundle is safe to delete.
+export const coworkCloudUrl = "https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork";
+export const vmBundleIssueUrl = "https://github.com/anthropics/claude-code/issues/22543";
 
 export const installCommands = {
   unix: { prompt: "$", cmd: `curl -fsSL ${rawUrl}/install.sh | sh` },

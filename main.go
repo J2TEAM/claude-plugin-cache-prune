@@ -49,7 +49,8 @@ Options
   -l, --dry-run              List versions and what would be deleted, delete nothing
   -y, --yes                  Delete every suggested version without asking
   -u, --include-uninstalled  Also suggest the last version of plugins that are no longer installed
-  -f, --force                Allow deleting versions held by a running Claude Code session
+  -m, --include-vm           Also suggest Claude Desktop's local Cowork VM bundle (vm_bundles)
+  -f, --force                Allow deleting versions held by a running Claude Code session or VM
   -d, --dir <path>           Cache directory (default: $CLAUDE_CONFIG_DIR or ~/.claude, + /plugins/cache)
       --json                 Print the scan as JSON
   -v, --version              Print the version
@@ -57,13 +58,18 @@ Options
 
 Never deleted: the version listed in installed_plugins.json.
 
+Claude Desktop's VM bundle is listed too (macOS: ~/Library/Application Support/
+Claude/vm_bundles). Cowork now runs tasks in the cloud by default, so the
+bundle is only needed for local sessions; it can be selected in the list, and
+--yes deletes it only with --include-vm.
+
 In a terminal it checks GitHub for a newer release at most once a day and says
 so after the command; never in CI or without a terminal (cron). Set
 CLAUDE_PLUGIN_CACHE_PRUNE_NO_UPDATE_CHECK=1 or NO_UPDATE_NOTIFIER=1 to turn it off.`
 
 type options struct {
-	dryRun, yes, includeUninstalled, force, jsonOut, showVersion bool
-	dir                                                          string
+	dryRun, yes, includeUninstalled, includeVM, force, jsonOut, showVersion bool
+	dir                                                                     string
 }
 
 func parseFlags(args []string) (options, error) {
@@ -78,6 +84,7 @@ func parseFlags(args []string) (options, error) {
 	boolFlag(&o.dryRun, "l", "dry-run")
 	boolFlag(&o.yes, "y", "yes")
 	boolFlag(&o.includeUninstalled, "u", "include-uninstalled")
+	boolFlag(&o.includeVM, "m", "include-vm")
 	boolFlag(&o.force, "f", "force")
 	boolFlag(&o.jsonOut, "json")
 	boolFlag(&o.showVersion, "v", "version")
@@ -93,7 +100,11 @@ func parseFlags(args []string) (options, error) {
 }
 
 func printList(scan *ScanResult) {
-	fmt.Printf("%s %s\n\n", bold("Plugin cache:"), safe(scan.CacheDir))
+	fmt.Printf("%s %s\n", bold("Plugin cache:"), safe(scan.CacheDir))
+	if scan.VMDir != "" {
+		fmt.Printf("%s %s\n", bold("Desktop VM:  "), safe(scan.VMDir))
+	}
+	fmt.Println()
 	for _, g := range scan.Groups {
 		fmt.Println(bold(g.Title()))
 		for _, e := range g.Versions {
@@ -185,13 +196,16 @@ func prune(opts options, interactive bool) int {
 		fmt.Fprintln(os.Stderr, red(safe(err.Error())))
 		return 1
 	}
+	vmDir := defaultVMDir()
 	scan := scanCache(ScanOptions{
 		CacheDir:           cacheDir,
 		InstalledFile:      installedFile,
+		VMDir:              vmDir,
 		IncludeUninstalled: opts.includeUninstalled,
+		IncludeVM:          opts.includeVM,
 		Force:              opts.force,
 	})
-	ctx := CleanContext{CacheDir: cacheDir, InstalledFile: installedFile, Force: opts.force}
+	ctx := CleanContext{CacheDir: cacheDir, InstalledFile: installedFile, VMDir: vmDir, Force: opts.force}
 
 	if opts.jsonOut {
 		enc := json.NewEncoder(os.Stdout)

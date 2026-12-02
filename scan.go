@@ -31,6 +31,7 @@ const (
 	StatusOld         Status = "old"
 	StatusUninstalled Status = "uninstalled"
 	StatusTemp        Status = "temp"
+	StatusVM          Status = "vm"
 	StatusDeleted     Status = "deleted"
 )
 
@@ -61,21 +62,28 @@ type Group struct {
 }
 
 func (g *Group) Title() string {
-	if g.Marketplace == tempGroup {
-		return safe(tempGroup + " " + g.Plugin)
+	if g.single() {
+		return safe(g.Marketplace + " " + g.Plugin)
 	}
 	return safe(g.Key)
 }
 
+// single reports whether the group is one directory (a temp clone or a VM
+// bundle) rather than a plugin with versions.
+func (g *Group) single() bool { return g.Marketplace == tempGroup || g.Marketplace == vmGroup }
+
 type ScanOptions struct {
 	CacheDir           string
 	InstalledFile      string
+	VMDir              string
 	IncludeUninstalled bool
+	IncludeVM          bool
 	Force              bool
 }
 
 type ScanResult struct {
 	CacheDir string   `json:"cacheDir"`
+	VMDir    string   `json:"vmDir,omitempty"`
 	Groups   []*Group `json:"groups"`
 	Warnings []string `json:"warnings"`
 }
@@ -353,17 +361,7 @@ func scanPlugin(cacheDir, marketplace, plugin string, active map[string]bool, op
 }
 
 func scanCache(opts ScanOptions) *ScanResult {
-	result := &ScanResult{CacheDir: opts.CacheDir}
-	if info, err := os.Stat(opts.CacheDir); err != nil || !info.IsDir() {
-		result.Warnings = append(result.Warnings, "cache directory not found: "+opts.CacheDir)
-		return result
-	}
-	active := loadActivePaths(opts.InstalledFile)
-	if active == nil {
-		result.Warnings = append(result.Warnings,
-			fmt.Sprintf("could not read %s; keeping the newest version of every plugin", opts.InstalledFile))
-	}
-
+	result := &ScanResult{CacheDir: opts.CacheDir, VMDir: opts.VMDir}
 	var (
 		mu sync.Mutex
 		wg sync.WaitGroup
@@ -375,7 +373,24 @@ func scanCache(opts ScanOptions) *ScanResult {
 			result.Groups = append(result.Groups, g)
 		}
 	}
-	for _, top := range listDirs(opts.CacheDir) {
+	wg.Go(func() {
+		for _, g := range scanVM(opts.VMDir, opts) {
+			add(g)
+		}
+	})
+
+	var tops []string
+	active := map[string]bool{}
+	if info, err := os.Stat(opts.CacheDir); err != nil || !info.IsDir() {
+		result.Warnings = append(result.Warnings, "cache directory not found: "+opts.CacheDir)
+	} else {
+		tops = listDirs(opts.CacheDir)
+		if active = loadActivePaths(opts.InstalledFile); active == nil {
+			result.Warnings = append(result.Warnings,
+				fmt.Sprintf("could not read %s; keeping the newest version of every plugin", opts.InstalledFile))
+		}
+	}
+	for _, top := range tops {
 		if strings.HasPrefix(top, tempPrefix) {
 			wg.Go(func() {
 				if g, err := scanTemp(opts.CacheDir, top); err == nil {
