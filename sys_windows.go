@@ -31,6 +31,10 @@ func isAlive(pid int) bool {
 	return code == stillActive
 }
 
+// openPIDs returns nil: Windows refuses to delete a file another process has
+// open, so removing a running VM's bundle fails on its own.
+func openPIDs(string) []int { return nil }
+
 func diskUsage(info fs.FileInfo) int64 { return info.Size() }
 
 // normPath compares paths case-insensitively, as NTFS does.

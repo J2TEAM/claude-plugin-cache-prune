@@ -30,6 +30,7 @@ const statuses = [
   { key: "old", name: "old", tone: "warning" },
   { key: "notInstalled", name: "not installed", tone: "muted" },
   { key: "temp", name: "temp", tone: "warning" },
+  { key: "vm", name: "Desktop VM", tone: "muted" },
 ] as const;
 
 const tabs: { id: InstallTab; label: string; note: string }[] = [
@@ -376,13 +377,24 @@ const navLinks = [
     </div>
     <div class="faq">
       {
-        t.faq.map(([q, a]) => (
+        t.faq.map(([q, a, sources]) => (
           <details>
             <summary>
               <span>{q}</span>
               <Icon name="chevronDown" size={18} class="chev" />
             </summary>
             <p class="muted">{a}</p>
+            {sources && (
+              <p class="muted small faq-sources">
+                {t.faqSources}{" "}
+                {sources.map(([label, href], i) => (
+                  <>
+                    {i > 0 && " · "}
+                    <a href={href}>{label}</a>
+                  </>
+                ))}
+              </p>
+            )}
           </details>
         ))
       }
@@ -1242,6 +1254,9 @@ const navLinks = [
   }
   details p {
     padding: 0 32px 20px 0;
+  }
+  details p.faq-sources {
+    margin-top: -8px;
   }
 
   /* Closing call to action */

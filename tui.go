@@ -90,7 +90,7 @@ func (t *tui) selectedEntries() []*Entry {
 func (t *tui) renderRow(r row, index, width int) string {
 	if r.entry == nil {
 		extra := ""
-		if r.group.Marketplace != tempGroup {
+		if !r.group.single() {
 			extra = gray(fmt.Sprintf("  %d version(s)", len(r.group.Versions)))
 		}
 		return " " + bold(truncate(r.group.Title(), width-20)) + extra

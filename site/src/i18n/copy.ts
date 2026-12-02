@@ -1,15 +1,20 @@
+import { coworkCloudUrl, vmBundleIssueUrl } from "../lib/site";
+
 export const locales = ["en", "vi"] as const;
 export type Locale = (typeof locales)[number];
 
 export const localeNames: Record<Locale, string> = { en: "EN", vi: "VI" };
 export const htmlLang: Record<Locale, string> = { en: "en", vi: "vi" };
 
-type StatusKey = "installed" | "inUse" | "old" | "notInstalled" | "temp";
+type StatusKey = "installed" | "inUse" | "old" | "notInstalled" | "temp" | "vm";
 type Pair = readonly [string, string];
+type Link = readonly [label: string, href: string];
+type FaqRow = readonly [question: string, answer: string, sources?: readonly Link[]];
 type KeyRow = readonly [readonly string[], string];
 
 const pairs = (...rows: Pair[]): Pair[] => rows;
 const keyRows = (...rows: KeyRow[]): KeyRow[] => rows;
+const faqRows = (...rows: FaqRow[]): FaqRow[] => rows;
 
 const en = {
   metaTitle: "claude-plugin-cache-prune: clean up old Claude Code plugin versions",
@@ -78,6 +83,7 @@ const en = {
     old: ["Any other version of an installed plugin", "Yes, selected by default"],
     notInstalled: ["Newest version of a plugin you removed", "With -u"],
     temp: ["Leftover temp_* clone at the cache root", "If older than 1 hour"],
+    vm: ["Claude Desktop's local Cowork VM (vm_bundles), about 10–12 GB", "With -m, or pick it in the list"],
   } satisfies Record<StatusKey, Pair>,
   howNote: "If installed_plugins.json cannot be read, the newest version of every plugin is kept.",
   instEyebrow: "Install",
@@ -108,7 +114,8 @@ const en = {
     ["-l, --dry-run", "List only, delete nothing"],
     ["-y, --yes", "Delete suggested versions without asking"],
     ["-u, --include-uninstalled", "Also suggest the last version of plugins you removed"],
-    ["-f, --force", "Allow deleting versions a running session holds"],
+    ["-m, --include-vm", "Also suggest Claude Desktop's local Cowork VM bundle"],
+    ["-f, --force", "Allow deleting versions a running session or VM holds"],
     ["-d, --dir <path>", "Use another cache folder"],
     ["--json", "Print the scan as JSON"],
   ),
@@ -124,7 +131,7 @@ const en = {
   faqTitle: "Questions",
   faqLead: "Something else?",
   faqLeadLink: "Open an issue on GitHub",
-  faq: pairs(
+  faq: faqRows(
     [
       "Is this the same as claude plugin prune?",
       "No. That built-in command removes plugins that were installed automatically as dependencies. It leaves old cached versions in place, and those are what this tool cleans.",
@@ -142,6 +149,14 @@ const en = {
       "In $CLAUDE_CONFIG_DIR/plugins/cache, or ~/.claude/plugins/cache when that variable is not set. Pass --dir to point it somewhere else.",
     ],
     [
+      "Is it safe to delete the Claude Desktop VM bundle?",
+      "For most people, yes. Claude Desktop keeps a local virtual machine for Cowork in vm_bundles (on macOS, ~/Library/Application Support/Claude/vm_bundles), about 10–12 GB. Anthropic's help center now says Cowork runs your tasks in the cloud, and that tasks started on your computer before October 6, 2026 were local sessions. So the bundle only matters for local sessions, and users on the Claude Code issue tracker report deleting it to reclaim the space and Claude Desktop downloading it again when a local session needs it. The tool never selects it by default: pick it in the list or pass --include-vm. A bundle a running VM has open is protected, so quit Claude Desktop first. If your organization still runs Cowork locally, keep it to avoid a re-download.",
+      [
+        ["Anthropic: Get started with Claude Cowork", coworkCloudUrl],
+        ["Claude Code issue #22543: the 10 GB VM bundle", vmBundleIssueUrl],
+      ],
+    ],
+    [
       "Is it made by Anthropic?",
       "No. It is an unofficial, community-made tool and is not affiliated with or endorsed by Anthropic.",
     ],
@@ -154,6 +169,7 @@ const en = {
   madeBy: "Made by J2TEAM",
   linkReleases: "Releases",
   linkIssues: "Issues",
+  faqSources: "Sources:",
 };
 
 export type Copy = typeof en;
@@ -227,6 +243,7 @@ const vi: Copy = {
     old: ["Mọi phiên bản khác của plugin đang cài", "Có, được chọn sẵn"],
     notInstalled: ["Bản mới nhất của plugin bạn đã gỡ", "Khi dùng -u"],
     temp: ["Thư mục clone temp_* còn sót ở gốc cache", "Nếu cũ hơn 1 giờ"],
+    vm: ["Máy ảo Cowork cục bộ của Claude Desktop (vm_bundles), khoảng 10–12 GB", "Khi dùng -m, hoặc tự chọn trong danh sách"],
   },
   howNote: "Nếu không đọc được installed_plugins.json, bản mới nhất của mọi plugin sẽ được giữ lại.",
   instEyebrow: "Cài đặt",
@@ -257,7 +274,8 @@ const vi: Copy = {
     ["-l, --dry-run", "Chỉ liệt kê, không xóa gì"],
     ["-y, --yes", "Xóa các bản được đề xuất mà không hỏi"],
     ["-u, --include-uninstalled", "Đề xuất cả bản cuối của plugin bạn đã gỡ"],
-    ["-f, --force", "Cho phép xóa bản mà một phiên đang chạy giữ"],
+    ["-m, --include-vm", "Đề xuất cả bundle máy ảo Cowork cục bộ của Claude Desktop"],
+    ["-f, --force", "Cho phép xóa bản mà một phiên hoặc máy ảo đang chạy giữ"],
     ["-d, --dir <path>", "Dùng thư mục cache khác"],
     ["--json", "In kết quả quét dạng JSON"],
   ),
@@ -273,7 +291,7 @@ const vi: Copy = {
   faqTitle: "Câu hỏi thường gặp",
   faqLead: "Còn thắc mắc khác?",
   faqLeadLink: "Mở issue trên GitHub",
-  faq: pairs(
+  faq: faqRows(
     [
       "Công cụ này có giống claude plugin prune không?",
       "Không. Lệnh có sẵn đó gỡ các plugin được cài tự động làm phụ thuộc. Nó để nguyên các phiên bản cũ trong cache, và đó chính là thứ công cụ này dọn.",
@@ -291,6 +309,14 @@ const vi: Copy = {
       "Trong $CLAUDE_CONFIG_DIR/plugins/cache, hoặc ~/.claude/plugins/cache nếu biến đó chưa đặt. Dùng --dir để trỏ tới chỗ khác.",
     ],
     [
+      "Xóa bundle máy ảo của Claude Desktop có an toàn không?",
+      "Với đa số người dùng thì có. Claude Desktop giữ một máy ảo cục bộ cho Cowork trong vm_bundles (trên macOS là ~/Library/Application Support/Claude/vm_bundles), khoảng 10–12 GB. Trang trợ giúp của Anthropic giờ ghi rằng Cowork chạy tác vụ trên cloud, và các tác vụ bắt đầu trên máy bạn trước ngày 6/10/2026 là phiên cục bộ. Vì vậy bundle chỉ cần cho phiên cục bộ. Người dùng trên issue tracker của Claude Code cho biết họ đã xóa nó để lấy lại dung lượng, và Claude Desktop tự tải lại khi một phiên cục bộ cần đến. Công cụ không bao giờ chọn sẵn nó: hãy tự chọn trong danh sách hoặc dùng --include-vm. Bundle mà máy ảo đang chạy mở sẽ được bảo vệ, nên hãy thoát Claude Desktop trước. Nếu tổ chức của bạn vẫn chạy Cowork cục bộ, hãy giữ lại để khỏi phải tải lại.",
+      [
+        ["Anthropic: Get started with Claude Cowork", coworkCloudUrl],
+        ["Issue #22543 của Claude Code: bundle máy ảo 10 GB", vmBundleIssueUrl],
+      ],
+    ],
+    [
       "Đây có phải sản phẩm của Anthropic không?",
       "Không. Đây là công cụ không chính thức do cộng đồng làm, không liên kết với Anthropic và không được Anthropic bảo trợ.",
     ],
@@ -303,6 +329,7 @@ const vi: Copy = {
   madeBy: "Làm bởi J2TEAM",
   linkReleases: "Releases",
   linkIssues: "Issues",
+  faqSources: "Nguồn:",
 };
 
 export const copy: Record<Locale, Copy> = { en, vi };

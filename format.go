@@ -66,6 +66,7 @@ var statusLabel = map[Status]string{
 	StatusOld:         "old",
 	StatusUninstalled: "not installed",
 	StatusTemp:        "temp",
+	StatusVM:          "Desktop VM",
 	StatusDeleted:     "deleted",
 }
 

@@ -6,7 +6,7 @@
 
 Website: [prune.j2team.org](https://prune.j2team.org) ([Tiếng Việt](https://prune.j2team.org/vi/))
 
-npkill-style pruner for `~/.claude/plugins/cache`. Claude Code keeps every plugin version it has ever installed side by side; this tool lists the duplicates and deletes the old ones.
+npkill-style pruner for `~/.claude/plugins/cache`. Claude Code keeps every plugin version it has ever installed side by side; this tool lists the duplicates and deletes the old ones. It also lists Claude Desktop's local Cowork VM bundle (`vm_bundles`, about 10–12 GB), which [you can usually delete](#claude-desktop-vm-bundle).
 
 One self-contained binary (~3 MB) for macOS, Linux and Windows. Nothing else to install.
 
@@ -108,7 +108,8 @@ Old versions are pre-selected when the list opens.
 | `-l, --dry-run` | list only |
 | `-y, --yes` | delete suggested versions without asking |
 | `-u, --include-uninstalled` | also suggest the last version of plugins no longer in `installed_plugins.json` |
-| `-f, --force` | allow deleting versions held by a running Claude Code session |
+| `-m, --include-vm` | also suggest Claude Desktop's local Cowork VM bundle ([details](#claude-desktop-vm-bundle)) |
+| `-f, --force` | allow deleting versions held by a running Claude Code session, or a running VM's bundle |
 | `-d, --dir <path>` | cache dir (default `$CLAUDE_CONFIG_DIR` or `~/.claude`, + `/plugins/cache`) |
 | `--json` | print the scan as JSON |
 | `-v, --version` | print the version |
@@ -143,10 +144,37 @@ The cache layout is `cache/<marketplace>/<plugin>/<version>/`.
 | old | any other version of an installed plugin | yes, suggested |
 | not installed | newest version of a plugin missing from `installed_plugins.json` | yes, suggested with `-u` |
 | temp | leftover `temp_*` clone at the cache root | yes if older than 1 hour |
+| Desktop VM | a bundle in Claude Desktop's `vm_bundles` | yes, suggested with `-m` |
 
 Versions are ordered by semver (`1.10.0` > `1.2.0`), or by modification time for hash versions. Right before each delete the tool re-reads `installed_plugins.json` and the lock files, and refuses any path outside the cache. If `installed_plugins.json` can't be read, the newest version of every plugin is kept.
 
 Sizes are disk usage in decimal units, as Finder shows them.
+
+## Claude Desktop VM bundle
+
+Claude Desktop keeps a local virtual machine for Cowork in `vm_bundles`, usually one `claudevm.bundle` of about 10–12 GB (`rootfs.img` plus its compressed copy):
+
+| OS | Folder the tool checks |
+| --- | --- |
+| macOS | `~/Library/Application Support/Claude/vm_bundles` |
+| Windows | `%APPDATA%\Claude\vm_bundles` |
+| Linux | `$XDG_CONFIG_HOME/Claude/vm_bundles` (default `~/.config/Claude/vm_bundles`) |
+
+The macOS path is confirmed. The Windows and Linux paths follow Claude Desktop's data folder on those systems and have not been checked on a real install.
+
+Why it is usually safe to delete:
+
+- Anthropic's help center says [Cowork runs your tasks in the cloud](https://support.claude.com/en/articles/13345190-get-started-with-claude-cowork), and that tasks started on your computer before October 6, 2026 were local sessions. New tasks do not need the local VM.
+- Users on the Claude Code issue tracker report deleting `vm_bundles` to reclaim the space, and Claude Desktop downloading the bundle again when a local session needs it ([anthropics/claude-code#22543](https://github.com/anthropics/claude-code/issues/22543)). Anthropic has not documented this itself.
+
+What the tool does:
+
+- The bundle is listed but never selected by default, and `--yes` skips it. Select it in the list, or add `-m` / `--include-vm`.
+- A bundle with files open by a running process (the VM) is marked in use and protected, unless you pass `--force`. On macOS and Linux this uses `lsof`. Right before deleting, the tool renames the bundle to `<name>.deleting` in one step, so it is never left half deleted; on Windows that rename fails while the VM holds a file. Quit Claude Desktop first.
+- A bundle that contains `sessiondata.img` may hold work from local sessions, so `-m` does not pre-select it; you can still pick it by hand.
+- Only folders inside `vm_bundles` are deleted, never `vm_bundles` itself or anything else of Claude Desktop's.
+
+If your organization still runs Cowork locally, keep the bundle: deleting it means a new download the next time a local session starts (the compressed image, `rootfs.img.zst`, was about 1.4 GB on one Mac in December 2026).
 
 ## Development
 

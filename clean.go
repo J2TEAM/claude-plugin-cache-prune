@@ -12,6 +12,7 @@ import (
 type CleanContext struct {
 	CacheDir      string
 	InstalledFile string
+	VMDir         string
 	Force         bool
 }
 
@@ -23,15 +24,23 @@ func removeVersion(e *Entry, ctx CleanContext) (int64, error) {
 	if err != nil {
 		return 0, errors.New("path no longer exists")
 	}
-	root, err := filepath.EvalSymlinks(ctx.CacheDir)
-	if err != nil {
-		return 0, errors.New("cache directory not found")
+	rootDir, rootName := ctx.CacheDir, "plugin cache"
+	if e.isVM() {
+		rootDir, rootName = ctx.VMDir, "VM bundle directory"
+	}
+	root, err := filepath.EvalSymlinks(rootDir)
+	if rootDir == "" || err != nil {
+		return 0, errors.New(rootName + " not found")
 	}
 	if normPath(target) == normPath(root) || !strings.HasPrefix(normPath(target), normPath(root)+string(filepath.Separator)) {
-		return 0, errors.New("outside the plugin cache, refused")
+		return 0, errors.New("outside the " + rootName + ", refused")
 	}
 
-	if e.Status != StatusTemp {
+	if e.isVM() {
+		if pids := openPIDs(target); len(pids) > 0 && !ctx.Force {
+			return 0, fmt.Errorf("VM running (pid %v), skipped", pids)
+		}
+	} else if e.Status != StatusTemp {
 		active := loadActivePaths(ctx.InstalledFile)
 		if active == nil {
 			return 0, errors.New("installed_plugins.json unreadable, refused")
@@ -44,10 +53,20 @@ func removeVersion(e *Entry, ctx CleanContext) (int64, error) {
 		return 0, fmt.Errorf("in use by pid %v, skipped", pids)
 	}
 
+	if e.isVM() {
+		// Move the bundle aside in one step first, so a failure never leaves a
+		// half-deleted bundle. On Windows the rename fails while the VM holds a
+		// file in it, which stands in for the open-file check.
+		moved := target + vmDeletingSuffix
+		if err := os.Rename(target, moved); err != nil {
+			return 0, fmt.Errorf("could not move the bundle aside (is the VM running?): %w", err)
+		}
+		target = moved
+	}
 	if err := removeAll(target); err != nil {
 		return 0, err
 	}
-	if e.Status != StatusTemp {
+	if e.Status != StatusTemp && !e.isVM() {
 		removeIfEmpty(filepath.Dir(target))
 	}
 	e.Status = StatusDeleted

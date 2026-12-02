@@ -3,12 +3,19 @@
 package main
 
 import (
+	"context"
 	"io/fs"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
+	"time"
 )
+
+const lsofTimeout = 10 * time.Second
 
 func isAlive(pid int) bool {
 	err := syscall.Kill(pid, 0)
@@ -21,6 +28,27 @@ func diskUsage(info fs.FileInfo) int64 {
 		return int64(st.Blocks) * 512
 	}
 	return info.Size()
+}
+
+// openPIDs returns the processes holding a file open under dir, such as the
+// running Cowork VM. It relies on lsof and returns nil where lsof is missing.
+func openPIDs(dir string) []int {
+	lsof, err := exec.LookPath("lsof")
+	if err != nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), lsofTimeout)
+	defer cancel()
+	// -n -P skip host and port lookups; -w drops warnings. lsof exits 1 when
+	// nothing is open, so only the output matters.
+	out, _ := exec.CommandContext(ctx, lsof, "-t", "-n", "-P", "-w", "+D", dir).Output()
+	var pids []int
+	for _, field := range strings.Fields(string(out)) {
+		if pid, convErr := strconv.Atoi(field); convErr == nil && pid > 0 {
+			pids = append(pids, pid)
+		}
+	}
+	return pids
 }
 
 func normPath(p string) string { return filepath.Clean(p) }
